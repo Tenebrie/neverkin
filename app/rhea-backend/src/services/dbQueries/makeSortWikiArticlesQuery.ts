@@ -62,7 +62,13 @@ export async function makeSortWikiArticlesQuery(worldId: string, prisma?: Prisma
 	}
 
 	const promises = updates.map(({ entityId, entityType, position }) => {
-		const updateParams = { where: { id: entityId }, data: { parentFolderPosition: position } }
+		const updateParams = {
+			where: {
+				id: entityId,
+				worldId,
+			},
+			data: { parentFolderPosition: position },
+		}
 		switch (entityType) {
 			case 'actor':
 				return prismaClient.actor.update(updateParams)

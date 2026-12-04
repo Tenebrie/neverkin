@@ -51,7 +51,11 @@ export const makeMoveWikiEntityQuery = async (
 	}
 
 	if (params.toParentId && type === 'folder') {
-		const ancestors = await makeFetchArticleAncestorsQuery(params.worldId, params.toParentId, prisma)
+		const ancestors = await makeFetchArticleAncestorsQuery({
+			worldId: params.worldId,
+			articleId: params.toParentId,
+			prisma,
+		})
 		if (ancestors.includes(params.entityId)) {
 			throw new BadRequestError('Cannot move article to be its own descendant')
 		}
@@ -60,6 +64,7 @@ export const makeMoveWikiEntityQuery = async (
 	const updateParams = {
 		where: {
 			id: params.entityId,
+			worldId: params.worldId,
 		},
 		data: {
 			parentFolderId: params.toParentId,

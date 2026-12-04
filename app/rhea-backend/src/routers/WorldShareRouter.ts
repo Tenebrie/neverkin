@@ -103,7 +103,7 @@ router.post('/api/world/:worldId/share-link/:shareLinkId/expire', async (ctx) =>
 
 	await AuthorizationService.checkUserWorldOwner(ctx.user, worldId)
 
-	await WorldShareService.revokeShareLink(shareLinkId)
+	await WorldShareService.revokeShareLink({ worldId, shareLinkId })
 })
 
 router.delete('/api/world/:worldId/share-link/:shareLinkId', async (ctx) => {
@@ -120,7 +120,7 @@ router.delete('/api/world/:worldId/share-link/:shareLinkId', async (ctx) => {
 
 	await AuthorizationService.checkUserWorldOwner(ctx.user, worldId)
 
-	await WorldShareService.deleteShareLink(shareLinkId)
+	await WorldShareService.deleteShareLink({ worldId, shareLinkId })
 })
 
 export const WorldShareRouter = router

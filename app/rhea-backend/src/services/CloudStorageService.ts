@@ -196,7 +196,7 @@ export const CloudStorageService = {
 			const assetMetadataFields = await fetchAssetFields(asset)
 
 			// If we get here, file exists in S3. Mark as finalized.
-			return await AssetService.updateAsset(assetId, {
+			return await AssetService.updateAsset(asset, {
 				status: AssetStatus.Finalized,
 				expiresAt,
 				...assetMetadataFields,
@@ -317,13 +317,25 @@ export const CloudStorageService = {
 	},
 
 	deleteAssetFile: async (asset: Asset) => {
+		await AssetService.deleteAsset(asset)
 		await s3Client.send(
 			new DeleteObjectCommand({
 				Bucket: BUCKET_ID,
 				Key: asset.bucketKey,
 			}),
 		)
-		await AssetService.deleteAsset(asset.id)
+	},
+
+	deleteUnreferencedAssetFile: async (asset: Asset) => {
+		const result = await AssetService.deleteUnreferencedAsset(asset)
+		if (result) {
+			await s3Client.send(
+				new DeleteObjectCommand({
+					Bucket: BUCKET_ID,
+					Key: asset.bucketKey,
+				}),
+			)
+		}
 	},
 
 	uploadGeneratedImage: async ({
@@ -355,7 +367,7 @@ export const CloudStorageService = {
 		)
 
 		// Update asset with final size, dimensions, and mark as Finalized
-		return await AssetService.updateAsset(assetId, {
+		return await AssetService.updateAsset(asset, {
 			size: fileBuffer.length,
 			status: AssetStatus.Finalized,
 			imageWidth: imageWidth ?? null,
@@ -364,13 +376,15 @@ export const CloudStorageService = {
 	},
 
 	cleanUpExpiredAssets: async () => {
-		const expiredAssets = await AssetService.getExpiredAssets(new Date())
+		const currentDate = new Date()
+		await AssetService.clearReferencedAssetExpiry(currentDate)
+		const expiredAssets = await AssetService.getExpiredAssets(currentDate)
 		if (expiredAssets.length > 0) {
 			console.info(`Cleaning up ${expiredAssets.length} expired assets`)
 		}
 		for (const asset of expiredAssets) {
 			try {
-				await CloudStorageService.deleteAssetFile(asset)
+				await CloudStorageService.deleteUnreferencedAssetFile(asset)
 			} catch (error) {
 				console.error(`Failed to delete asset ${asset.id}:`, error)
 			}
@@ -383,7 +397,7 @@ export const CloudStorageService = {
 			console.info(`Queueing up ${orphanedAssets.length} orphaned assets for deletion`)
 		}
 		for (const asset of orphanedAssets) {
-			await AssetService.updateAsset(asset.id, { expiresAt: new Date(Date.now() + 3600 * 1000) })
+			await AssetService.updateAsset(asset, { expiresAt: new Date(Date.now() + 3600 * 1000) })
 		}
 	},
 }

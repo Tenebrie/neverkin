@@ -34,7 +34,7 @@ router.delete('/api/announcements/:id', async (ctx) => {
 
 	await AuthorizationService.checkUserAnnouncementAccess(user, id)
 
-	await AnnouncementService.dismiss({ id })
+	await AnnouncementService.dismiss({ id, userId: user.id })
 })
 
 router.delete('/api/announcements', async (ctx) => {

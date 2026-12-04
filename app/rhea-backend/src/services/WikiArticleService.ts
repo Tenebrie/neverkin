@@ -281,6 +281,7 @@ export const WikiArticleService = {
 			await prisma.wikiArticle.delete({
 				where: {
 					id: articleId,
+					worldId,
 				},
 			})
 

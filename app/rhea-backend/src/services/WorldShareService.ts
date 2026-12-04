@@ -125,6 +125,7 @@ export const WorldShareService = {
 			await dbClient.worldShareLink.update({
 				where: {
 					slug,
+					worldId,
 				},
 				data: {
 					usageCount: {
@@ -211,10 +212,11 @@ export const WorldShareService = {
 		return shareLink
 	},
 
-	revokeShareLink: async (shareLinkId: string) => {
+	revokeShareLink: async ({ worldId, shareLinkId }: { worldId: string; shareLinkId: string }) => {
 		await getPrismaClient().worldShareLink.update({
 			where: {
 				id: shareLinkId,
+				worldId,
 			},
 			data: {
 				expiresAt: new Date(),
@@ -222,10 +224,11 @@ export const WorldShareService = {
 		})
 	},
 
-	deleteShareLink: async (shareLinkId: string) => {
+	deleteShareLink: async ({ worldId, shareLinkId }: { worldId: string; shareLinkId: string }) => {
 		await getPrismaClient().worldShareLink.delete({
 			where: {
 				id: shareLinkId,
+				worldId,
 			},
 		})
 	},

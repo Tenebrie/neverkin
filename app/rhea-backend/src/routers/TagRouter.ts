@@ -44,6 +44,8 @@ router.post('/api/world/:worldId/tags', async (ctx) => {
 		parentFolderId: z.string().nullable().optional(),
 	})
 
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: params.parentFolderId })
+
 	const { tag, world } = await TagService.createTag({
 		worldId,
 		params,

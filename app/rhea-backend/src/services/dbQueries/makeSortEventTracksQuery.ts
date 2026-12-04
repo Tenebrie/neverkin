@@ -22,6 +22,7 @@ export const makeSortEventTracksQuery = async (worldId: string, prisma?: Prisma.
 			return prisma.worldEventTrack.update({
 				where: {
 					id: track.id,
+					worldId,
 				},
 				data: {
 					position: index * 2,

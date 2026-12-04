@@ -22,8 +22,8 @@ export const WorldEventService = {
 		})
 	},
 
-	fetchWorldEvent: async (eventId: string) => {
-		return await fetchWorldEventOrThrow(eventId)
+	fetchWorldEvent: async ({ eventId, worldId }: { eventId: string; worldId: string }) => {
+		return await fetchWorldEventOrThrow({ eventId, worldId })
 	},
 
 	fetchWorldEventWithDetails: async (eventId: string) => {
@@ -156,6 +156,7 @@ export const WorldEventService = {
 			getPrismaClient().worldEvent.update({
 				where: {
 					id: eventId,
+					worldId,
 				},
 				data: {
 					revokedAt,
@@ -174,6 +175,7 @@ export const WorldEventService = {
 			getPrismaClient().worldEvent.update({
 				where: {
 					id: eventId,
+					worldId,
 				},
 				data: {
 					revokedAt: null,

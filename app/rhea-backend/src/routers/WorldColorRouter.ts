@@ -73,7 +73,7 @@ router.delete('/api/worlds/:worldId/colors/:colorId', async (ctx) => {
 
 	await AuthorizationService.checkUserWriteAccessById(user, worldId)
 
-	await WorldColorService.deleteColor({ colorId })
+	await WorldColorService.deleteColor({ worldId, colorId })
 })
 
 export const WorldColorRouter = router

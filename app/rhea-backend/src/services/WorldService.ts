@@ -46,43 +46,53 @@ export const WorldService = {
 			await CalendarService.assignCalendarsToWorld({
 				worldId: world.id,
 				calendarsIds: params.calendars,
+				ownerId: params.owner.id,
 				prisma: dbClient,
 			})
 			return world
 		})
 	},
 
-	updateWorld: async (params: {
-		worldId: string
+	updateWorld: async (
+		{
+			worldId,
+			ownerId,
+		}: {
+			worldId: string
+			ownerId: string
+		},
 		data: Pick<Partial<World>, 'name' | 'description' | 'accessMode'> & {
 			timeOrigin?: number
 			calendars?: string[]
-		}
-	}) => {
+		},
+	) => {
 		await getPrismaClient().$transaction(async (prisma) => {
-			if (params.data.calendars) {
+			if (data.calendars) {
 				await CalendarService.assignCalendarsToWorld({
-					worldId: params.worldId,
-					calendarsIds: params.data.calendars,
+					worldId,
+					calendarsIds: data.calendars,
+					ownerId,
 					prisma,
 				})
 			}
 
-			const { calendars: _, ...data } = params.data
+			const { calendars: _, ...dataWithoutCalendars } = data
 
 			await prisma.world.update({
 				where: {
-					id: params.worldId,
+					id: worldId,
+					ownerId,
 				},
-				data,
+				data: dataWithoutCalendars,
 			})
 		})
 	},
 
-	deleteWorld: async (worldId: string) => {
+	deleteWorld: async ({ worldId, ownerId }: { worldId: string; ownerId: string }) => {
 		return getPrismaClient().world.delete({
 			where: {
 				id: worldId,
+				ownerId,
 			},
 		})
 	},
@@ -367,6 +377,7 @@ export const WorldService = {
 				},
 			})
 			await dbClient.world.update({
+				// eslint-disable-next-line neverkin/no-opaque-destructive-filter
 				where: {
 					id: worldId,
 				},

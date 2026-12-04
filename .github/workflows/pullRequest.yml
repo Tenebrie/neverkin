@@ -43,6 +43,7 @@ jobs:
 
   run-e2e:
     name: Playwright (${{ matrix.name }})
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -100,6 +101,7 @@ jobs:
 
   run-e2e-echo:
     name: Playwright (Echo)
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

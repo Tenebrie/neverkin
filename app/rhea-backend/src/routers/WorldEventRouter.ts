@@ -62,6 +62,9 @@ router.post('/api/world/:worldId/event', async (ctx) => {
 		parentFolderId: z.string().nullable().optional(),
 	})
 
+	await AuthorizationService.checkEventTrackWorldOwnership({ worldId, trackId: params.worldEventTrackId })
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: params.parentFolderId })
+
 	const documentContent = await RichTextService.parseContentString({
 		worldId,
 		contentString: params.contentRich,
@@ -114,7 +117,9 @@ router.patch('/api/world/:worldId/event/:eventId', async (ctx) => {
 
 	await AuthorizationService.checkUserWriteAccessById(user, worldId)
 
-	const baseEvent = await WorldEventService.fetchWorldEvent(eventId)
+	await AuthorizationService.checkEventTrackWorldOwnership({ worldId, trackId: params.worldEventTrackId })
+
+	const baseEvent = await WorldEventService.fetchWorldEvent({ eventId, worldId })
 
 	const mappedParams = {
 		name: params.name ?? baseEvent.name,
