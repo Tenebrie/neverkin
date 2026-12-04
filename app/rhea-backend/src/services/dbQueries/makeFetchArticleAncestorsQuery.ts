@@ -2,11 +2,15 @@ import { Prisma } from '@prisma/client'
 
 import { getPrismaClient } from '../dbClients/DatabaseClient.js'
 
-export const makeFetchArticleAncestorsQuery = async (
-	worldId: string,
-	articleId: string,
-	prisma?: Prisma.TransactionClient,
-) => {
+export const makeFetchArticleAncestorsQuery = async ({
+	worldId,
+	articleId,
+	prisma,
+}: {
+	worldId: string
+	articleId: string
+	prisma?: Prisma.TransactionClient
+}) => {
 	prisma = prisma ?? getPrismaClient()
 
 	const ancestors: string[] = []

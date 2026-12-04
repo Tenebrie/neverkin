@@ -51,6 +51,7 @@ export const makeUpdateActorQuery = async ({
 	const actor = await getPrismaClient(prisma).actor.update({
 		where: {
 			id: actorId,
+			worldId,
 		},
 		data: {
 			...actorData,

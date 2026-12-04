@@ -86,8 +86,12 @@ export const AuthorizationService = {
 		})
 		if (calendar.worldId) {
 			await AuthorizationService.checkUserWriteAccessById(user, calendar.worldId)
+			return { worldId: calendar.worldId }
 		} else if (calendar.ownerId !== user.id) {
 			throw new UnauthorizedError('No access to this calendar')
+		}
+		return {
+			ownerId: user.id,
 		}
 	},
 
@@ -284,9 +288,47 @@ export const AuthorizationService = {
 			if (!count) {
 				throw new UnauthorizedError('No access to this tag')
 			}
+		} else if (entityType === 'eventTrack') {
+			const count = await getPrismaClient().worldEventTrack.count({
+				where: {
+					id: entityId,
+					worldId,
+				},
+			})
+			if (!count) {
+				throw new UnauthorizedError('No access to this event track')
+			}
 		} else {
 			throw new UnauthorizedError('No access to this entity')
 		}
+	},
+
+	checkFolderWorldOwnership: async ({ worldId, folderId }: { worldId: string; folderId?: string | null }) => {
+		if (!folderId) {
+			return
+		}
+		await AuthorizationService.checkEntityWorldOwnership({
+			worldId,
+			entityId: folderId,
+			entityType: 'folder',
+		})
+	},
+
+	checkEventTrackWorldOwnership: async ({
+		worldId,
+		trackId,
+	}: {
+		worldId: string
+		trackId?: string | null
+	}) => {
+		if (!trackId) {
+			return
+		}
+		await AuthorizationService.checkEntityWorldOwnership({
+			worldId,
+			entityId: trackId,
+			entityType: 'eventTrack',
+		})
 	},
 
 	checkEntitiesWorldOwnership: async (

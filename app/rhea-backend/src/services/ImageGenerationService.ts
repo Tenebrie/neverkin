@@ -181,7 +181,7 @@ export const ImageGenerationService = {
 				} catch (error) {
 					console.error(`Image generation failed for asset ${asset.id}:`, error)
 
-					await AssetService.updateAsset(asset.id, {
+					await AssetService.updateAsset(asset, {
 						status: AssetStatus.Failed,
 					})
 

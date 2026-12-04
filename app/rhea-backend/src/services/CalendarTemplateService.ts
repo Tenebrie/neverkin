@@ -1,4 +1,5 @@
 import { Calendar, CalendarUnit } from '@prisma/client'
+import { BadRequestError } from 'moonflower'
 import { z } from 'zod'
 
 import { TransactionClient } from '../../prisma/client/internal/prismaNamespace.js'
@@ -63,7 +64,7 @@ type TemplateBuilder<Units extends string[], Buckets extends string[]> = {
 		},
 	) => TemplateBuilder<Units, Buckets>
 
-	build: (prisma: TransactionClient, calendarId: string) => Promise<Calendar>
+	build: (calendarHandle: CalendarHandle, prisma: TransactionClient) => Promise<Calendar>
 }
 
 type CalendarUnitCreateData = {
@@ -86,6 +87,17 @@ type CalendarPresentationCreateData = {
 		labeledIndices: number[]
 	}[]
 }
+
+type CalendarHandle = {
+	id: string
+} & (
+	| {
+			ownerId: string
+	  }
+	| {
+			worldId: string
+	  }
+)
 
 function makeCalendarBuilder<Units extends never[], Buckets extends never[]>() {
 	const calendarMetadata = {
@@ -190,11 +202,9 @@ function makeCalendarBuilder<Units extends never[], Buckets extends never[]>() {
 			return builder
 		},
 
-		build: async (prisma: TransactionClient, calendarId: string) => {
+		build: async (calendarHandle, prisma) => {
 			await prisma.calendar.update({
-				where: {
-					id: calendarId,
-				},
+				where: calendarHandle,
 				data: {
 					originTime: calendarMetadata.originTime,
 					dateFormat: calendarMetadata.formatString,
@@ -210,7 +220,7 @@ function makeCalendarBuilder<Units extends never[], Buckets extends never[]>() {
 				const unit = await prisma.calendarUnit.create({
 					data: {
 						...data,
-						calendarId,
+						calendarId: calendarHandle.id,
 						position: i,
 					},
 				})
@@ -218,6 +228,7 @@ function makeCalendarBuilder<Units extends never[], Buckets extends never[]>() {
 				unitBucketCache.set(displayName, [...(unitBucketCache.get(displayName) ?? []), unit])
 			}
 
+			const calendarId = calendarHandle.id
 			const positionCounters: Map<string, number> = new Map()
 			for (const data of unitRelationData) {
 				const parentId = unitNameCache.get(data.from)?.id
@@ -381,53 +392,69 @@ export const CalendarTemplateService = {
 			},
 		})
 
+		const calendarHandle: CalendarHandle = (() => {
+			if (ownerId) {
+				return {
+					id: initialCalendar.id,
+					ownerId,
+				}
+			}
+			if (worldId) {
+				return {
+					id: initialCalendar.id,
+					worldId,
+				}
+			}
+			throw new BadRequestError('Calendar has no owner')
+		})()
+
 		switch (templateId) {
 			case 'earth_current':
 				await this.populateEarthCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 1065047040 + originTime, // 2026-01-01 00:00
 				})
 				break
 			case 'earth_2023':
 				await this.populateEarthCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 1063468800 + originTime, // 2023-01-01 00:00
 				})
 				break
 			case 'martian':
 				await this.populateMartianCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime,
 				})
 				break
 			case 'pf2e_current':
 				await this.populatePf2eCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 2485108800 + originTime, // 4726-01-01 00:00
 				})
 				break
 			case 'pf2e_4723':
 				await this.populatePf2eCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 2483530560 + originTime, // 4723-01-01 00:00
 				})
 				break
 			case 'rimworld':
 				await this.populateRimworldCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 475113600 + originTime, // 5500-01-01 00:00
 				})
 				break
 			case 'exether':
 				await this.populateExetherCalendar({
 					prisma: dbClient,
-					calendarId: initialCalendar.id,
+					calendarHandle,
 					originTime: 618631200 + originTime, // 1178-01-01 00:00
 				})
 				break
@@ -443,11 +470,11 @@ export const CalendarTemplateService = {
 
 	async populateEarthCalendar({
 		prisma,
-		calendarId,
+		calendarHandle,
 		originTime,
 	}: {
 		prisma: TransactionClient
-		calendarId: string
+		calendarHandle: CalendarHandle
 		originTime: number
 	}) {
 		const builder = makeCalendarBuilder()
@@ -573,17 +600,17 @@ export const CalendarTemplateService = {
 				compression: 100,
 				baselineUnit: 'Regular year',
 			})
-			.build(prisma, calendarId)
+			.build(calendarHandle, prisma)
 		return calendar
 	},
 
 	async populateMartianCalendar({
 		prisma,
-		calendarId,
+		calendarHandle,
 		originTime,
 	}: {
 		prisma: TransactionClient
-		calendarId: string
+		calendarHandle: CalendarHandle
 		originTime: number
 	}) {
 		const builder = makeCalendarBuilder()
@@ -777,17 +804,17 @@ export const CalendarTemplateService = {
 				compression: 100,
 				baselineUnit: 'Regular year',
 			})
-			.build(prisma, calendarId)
+			.build(calendarHandle, prisma)
 		return calendar
 	},
 
 	async populatePf2eCalendar({
 		prisma,
-		calendarId,
+		calendarHandle,
 		originTime,
 	}: {
 		prisma: TransactionClient
-		calendarId: string
+		calendarHandle: CalendarHandle
 		originTime: number
 	}) {
 		const builder = makeCalendarBuilder()
@@ -913,17 +940,17 @@ export const CalendarTemplateService = {
 				compression: 100,
 				baselineUnit: 'Regular year',
 			})
-			.build(prisma, calendarId)
+			.build(calendarHandle, prisma)
 		return calendar
 	},
 
 	async populateRimworldCalendar({
 		prisma,
-		calendarId,
+		calendarHandle,
 		originTime,
 	}: {
 		prisma: TransactionClient
-		calendarId: string
+		calendarHandle: CalendarHandle
 		originTime: number
 	}) {
 		const builder = makeCalendarBuilder()
@@ -1013,17 +1040,17 @@ export const CalendarTemplateService = {
 				compression: 100,
 				baselineUnit: 'Year',
 			})
-			.build(prisma, calendarId)
+			.build(calendarHandle, prisma)
 		return calendar
 	},
 
 	async populateExetherCalendar({
 		prisma,
-		calendarId,
+		calendarHandle,
 		originTime,
 	}: {
 		prisma: TransactionClient
-		calendarId: string
+		calendarHandle: CalendarHandle
 		originTime: number
 	}) {
 		const builder = makeCalendarBuilder()
@@ -1128,7 +1155,7 @@ export const CalendarTemplateService = {
 				compression: 100,
 				baselineUnit: 'Year',
 			})
-			.build(prisma, calendarId)
+			.build(calendarHandle, prisma)
 		return calendar
 	},
 }

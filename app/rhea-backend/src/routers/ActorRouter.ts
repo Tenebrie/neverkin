@@ -50,6 +50,8 @@ router.post('/api/world/:worldId/actors', async (ctx) => {
 		parentFolderId: z.string().nullable().optional(),
 	})
 
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: params.parentFolderId })
+
 	let content: string | undefined
 	let contentRich: string | undefined
 	let mentions: MentionData[] | undefined

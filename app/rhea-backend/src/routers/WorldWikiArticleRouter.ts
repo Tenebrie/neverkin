@@ -68,6 +68,8 @@ router.post('/api/world/:worldId/wiki/articles', async (ctx) => {
 		parentFolderId: z.string().nullable().optional(),
 	})
 
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: parentFolderId })
+
 	let parsedContent: string | undefined
 	let parsedContentRich: string | undefined
 	let mentions: MentionData[] | undefined
@@ -152,6 +154,8 @@ router.post('/api/world/:worldId/wiki/move', async (ctx) => {
 		position: RequiredParam(NumberValidator),
 	})
 
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: parentId })
+
 	const { updates } = await WikiArticleService.moveWikiArticle({
 		worldId,
 		entityId,
@@ -185,6 +189,8 @@ router.post('/api/world/:worldId/wiki/bulk/move', async (ctx) => {
 		parentId: OptionalParam(NullableStringValidator),
 		position: RequiredParam(NumberValidator),
 	})
+
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: parentId })
 
 	const { updates } = await WikiArticleService.bulkMoveWikiEntities({
 		worldId,
