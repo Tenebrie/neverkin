@@ -80,6 +80,7 @@ export const WorldEventTrackService = {
 			getPrismaClient().worldEventTrack.update({
 				where: {
 					id: trackId,
+					worldId,
 				},
 				data,
 				select: {
@@ -107,6 +108,7 @@ export const WorldEventTrackService = {
 			getPrismaClient().worldEventTrack.findFirst({
 				where: {
 					id: trackIdA,
+					worldId,
 				},
 				select: {
 					position: true,
@@ -115,6 +117,7 @@ export const WorldEventTrackService = {
 			getPrismaClient().worldEventTrack.findFirst({
 				where: {
 					id: trackIdB,
+					worldId,
 				},
 				select: {
 					position: true,
@@ -130,6 +133,7 @@ export const WorldEventTrackService = {
 			getPrismaClient().worldEventTrack.update({
 				where: {
 					id: trackIdA,
+					worldId,
 				},
 				data: {
 					position: trackB.position,
@@ -138,6 +142,7 @@ export const WorldEventTrackService = {
 			getPrismaClient().worldEventTrack.update({
 				where: {
 					id: trackIdB,
+					worldId,
 				},
 				data: {
 					position: trackA.position,
@@ -165,6 +170,7 @@ export const WorldEventTrackService = {
 			const eventTrack = await prisma.worldEventTrack.update({
 				where: {
 					id: params.trackId,
+					worldId: params.worldId,
 				},
 				data: {
 					position: params.toPosition,
@@ -192,6 +198,7 @@ export const WorldEventTrackService = {
 			await prisma.worldEventTrack.delete({
 				where: {
 					id: trackId,
+					worldId,
 				},
 			})
 			const tracks = await prisma.worldEventTrack.findMany({
@@ -211,6 +218,7 @@ export const WorldEventTrackService = {
 					prisma.worldEventTrack.update({
 						where: {
 							id: track.id,
+							worldId,
 						},
 						data: {
 							position: index,

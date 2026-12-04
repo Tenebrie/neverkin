@@ -60,6 +60,7 @@ router.post('/api/world/:worldId/wiki/folders', async (ctx) => {
 		color: OptionalParam(StringValidator),
 		parentFolderId: z.string().nullable().optional(),
 	})
+	await AuthorizationService.checkFolderWorldOwnership({ worldId, folderId: parentFolderId })
 
 	const folder = await WikiFolderService.createWikiFolder({
 		worldId,

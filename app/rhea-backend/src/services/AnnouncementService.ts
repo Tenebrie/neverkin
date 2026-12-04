@@ -48,10 +48,11 @@ export const AnnouncementService = {
 		})
 	},
 
-	dismiss: ({ id }: { id: string }) => {
+	dismiss: ({ id, userId }: { id: string; userId: string }) => {
 		return getPrismaClient().userAnnouncement.delete({
 			where: {
 				id,
+				userId,
 			},
 		})
 	},

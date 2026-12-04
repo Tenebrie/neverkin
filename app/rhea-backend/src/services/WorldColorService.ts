@@ -22,10 +22,11 @@ export const WorldColorService = {
 		})
 	},
 
-	deleteColor: async (params: { colorId: string }) => {
+	deleteColor: async ({ worldId, colorId }: { worldId: string; colorId: string }) => {
 		await getPrismaClient().savedColor.delete({
 			where: {
-				id: params.colorId,
+				id: colorId,
+				worldId,
 			},
 		})
 	},

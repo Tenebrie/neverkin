@@ -1,4 +1,5 @@
 import { CalendarUnit, Prisma } from '@prisma/client'
+import { BadRequestError, UnauthorizedError } from 'moonflower'
 
 import {
 	CalendarUncheckedCreateInput,
@@ -193,10 +194,19 @@ export const CalendarService = {
 		}
 	},
 
-	updateCalendar: async ({ calendarId, params }: { calendarId: string; params: CalendarUpdateInput }) => {
+	updateCalendar: async (
+		{
+			calendarId,
+			...owner
+		}: {
+			calendarId: string
+		} & ({ ownerId: string } | { worldId: string }),
+		params: CalendarUpdateInput,
+	) => {
 		const calendar = await getPrismaClient().calendar.update({
 			where: {
 				id: calendarId,
+				...owner,
 			},
 			data: params,
 		})
@@ -309,13 +319,38 @@ export const CalendarService = {
 
 	deleteCalendar: async ({
 		calendarId,
+		ownerId,
 		prisma,
 	}: {
 		calendarId: string
+		ownerId: string
 		prisma?: Prisma.TransactionClient
 	}) => {
 		return await getPrismaClient(prisma).calendar.delete({
-			where: { id: calendarId },
+			where: {
+				id: calendarId,
+				worldId: null,
+				ownerId,
+			},
+		})
+	},
+
+	deleteWorldCalendars: async ({
+		worldId,
+		calendarIds,
+		prisma,
+	}: {
+		worldId: string
+		calendarIds: string[]
+		prisma?: Prisma.TransactionClient
+	}) => {
+		return await getPrismaClient(prisma).calendar.deleteMany({
+			where: {
+				id: {
+					in: calendarIds,
+				},
+				worldId,
+			},
 		})
 	},
 
@@ -324,6 +359,7 @@ export const CalendarService = {
 			await dbClient.calendarPresentation.updateMany({
 				where: {
 					baselineUnitId: unitId,
+					calendarId,
 				},
 				data: {
 					baselineUnitId: null,
@@ -454,10 +490,12 @@ export const CalendarService = {
 	assignCalendarsToWorld: async ({
 		prisma,
 		worldId,
+		ownerId,
 		calendarsIds,
 	}: {
 		prisma: Prisma.TransactionClient
 		worldId: string
+		ownerId: string
 		calendarsIds: string[]
 	}) => {
 		const world = await prisma.world.findUniqueOrThrow({
@@ -474,9 +512,11 @@ export const CalendarService = {
 		const calendarsToAdd = calendarsIds.filter((id) => !existingCalendarIds.includes(id))
 
 		// Remove unassigned calendars
-		for (const existingCalendar of calendarsToRemove) {
-			await CalendarService.deleteCalendar({ calendarId: existingCalendar, prisma })
-		}
+		await CalendarService.deleteWorldCalendars({
+			worldId,
+			calendarIds: calendarsToRemove,
+			prisma,
+		})
 
 		for (const calendarId of calendarsToAdd) {
 			const parsedCalendarId = CalendarTemplateIdShape.safeParse(calendarId)
@@ -492,23 +532,18 @@ export const CalendarService = {
 
 			const existingCalendar = await CalendarService.getEditorCalendar({ calendarId, prisma })
 
-			// If owned by the user, make a deep copy. Otherwise, reassign.
-			if (existingCalendar.ownerId !== null) {
-				await CalendarService.cloneCalendar({
-					calendarId,
-					worldId,
-					prisma,
-				})
-			} else {
-				await prisma.calendar.update({
-					where: {
-						id: calendarId,
-					},
-					data: {
-						worldId,
-					},
-				})
+			if (existingCalendar.ownerId === null) {
+				throw new BadRequestError('Calendar already assigned to a world')
 			}
+			if (existingCalendar.ownerId !== ownerId) {
+				throw new UnauthorizedError('No access to calendar')
+			}
+
+			await CalendarService.cloneCalendar({
+				calendarId,
+				worldId,
+				prisma,
+			})
 		}
 	},
 

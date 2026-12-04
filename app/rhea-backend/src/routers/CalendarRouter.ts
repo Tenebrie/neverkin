@@ -98,6 +98,8 @@ router.post('/api/calendars', async (ctx) => {
 
 		return calendar
 	} else if (templateId) {
+		await AuthorizationService.checkUserCalendarReadAccessById(ctx.user, templateId)
+
 		const { calendar } = await CalendarService.cloneCalendar({
 			calendarId: templateId,
 			name,
@@ -129,22 +131,21 @@ router.patch('/api/calendar/:calendarId', async (ctx) => {
 		calendarId: PathParam(StringValidator),
 	})
 
-	const { name, dateFormat, originTime } = useRequestBody(ctx, {
+	const params = useRequestBody(ctx, {
 		name: OptionalParam(NameStringValidator),
 		originTime: OptionalParam(TimestampValidator),
 		dateFormat: OptionalParam(NullableStringValidator),
 	})
 
-	await AuthorizationService.checkUserCalendarWriteAccessById(ctx.user, calendarId)
+	const ownershipToken = await AuthorizationService.checkUserCalendarWriteAccessById(ctx.user, calendarId)
 
-	const { calendar } = await CalendarService.updateCalendar({
-		calendarId,
-		params: {
-			name,
-			originTime,
-			dateFormat,
+	const { calendar } = await CalendarService.updateCalendar(
+		{
+			calendarId,
+			...ownershipToken,
 		},
-	})
+		params,
+	)
 
 	if (calendar.worldId) {
 		RedisService.notifyAboutCalendarUpdate(ctx, { worldId: calendar.worldId, calendar })
@@ -250,7 +251,7 @@ router.patch('/api/calendar/:calendarId/unit/:unitId', async (ctx) => {
 router.delete('/api/calendar/:calendarId', async (ctx) => {
 	useApiEndpoint({
 		name: 'deleteCalendar',
-		description: 'Deletes the target calendar',
+		description: 'Deletes the target user-owned calendar',
 		tags: [calendarTag],
 	})
 
@@ -260,12 +261,7 @@ router.delete('/api/calendar/:calendarId', async (ctx) => {
 
 	await AuthorizationService.checkUserCalendarWriteAccessById(ctx.user, calendarId)
 
-	const calendar = await CalendarService.deleteCalendar({ calendarId })
-
-	if (calendar.worldId) {
-		RedisService.notifyAboutWorldUpdate(ctx, { worldId: calendar.worldId, timestamp: calendar.updatedAt })
-	}
-
+	const calendar = await CalendarService.deleteCalendar({ calendarId, ownerId: ctx.user.id })
 	return calendar
 })
 

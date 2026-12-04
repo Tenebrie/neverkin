@@ -113,7 +113,7 @@ export const WikiFolderService = {
 		}
 
 		return getPrismaClient().$transaction(async (prisma) => {
-			await prisma.wikiFolder.delete({ where: { id: folderId } })
+			await prisma.wikiFolder.delete({ where: { id: folderId, worldId } })
 			await makeTouchWorldQuery(worldId, prisma)
 		})
 	},

@@ -28,12 +28,11 @@ export const AssetRefService = {
 
 		const data = dedupeReferences(
 			assets.map((assetId) => ({
-				holderId: holderId,
-				holderType: holderType,
+				holderId,
+				holderType,
 
 				assetId,
 				worldId,
-
 				pageId,
 
 				...holderColumn,
@@ -52,19 +51,6 @@ export const AssetRefService = {
 			await client.assetReference.createMany({
 				data,
 				skipDuplicates: true,
-			})
-		}
-
-		if (assets.length > 0) {
-			await client.asset.updateMany({
-				where: {
-					id: {
-						in: assets,
-					},
-				},
-				data: {
-					expiresAt: null,
-				},
 			})
 		}
 

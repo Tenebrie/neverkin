@@ -92,10 +92,13 @@ router.patch('/api/world/:worldId', async (ctx) => {
 
 	await AuthorizationService.checkUserWorldOwner(user, worldId)
 
-	await WorldService.updateWorld({
-		worldId,
-		data: params,
-	})
+	await WorldService.updateWorld(
+		{
+			worldId,
+			ownerId: user.id,
+		},
+		params,
+	)
 })
 
 router.delete('/api/world/:worldId', async (ctx) => {
@@ -113,7 +116,7 @@ router.delete('/api/world/:worldId', async (ctx) => {
 
 	await AuthorizationService.checkUserWorldOwner(user, worldId)
 
-	return await WorldService.deleteWorld(worldId)
+	return await WorldService.deleteWorld({ worldId, ownerId: user.id })
 })
 
 router.get('/api/world/:worldId', async (ctx) => {
@@ -213,12 +216,15 @@ router.post('/api/world/:worldId/access', async (ctx) => {
 
 	await AuthorizationService.checkUserWorldOwner(user, worldId)
 
-	await WorldService.updateWorld({
-		worldId,
-		data: {
+	await WorldService.updateWorld(
+		{
+			worldId,
+			ownerId: user.id,
+		},
+		{
 			accessMode: access,
 		},
-	})
+	)
 })
 
 router.delete('/api/world/:worldId/share/:userId', async (ctx) => {

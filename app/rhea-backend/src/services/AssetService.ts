@@ -107,17 +107,36 @@ export const AssetService = {
 		})
 	},
 
-	updateAsset: async (assetId: string, data: Prisma.AssetUpdateInput) => {
+	updateAsset: async ({ id, ownerId }: { id: string; ownerId: string }, data: Prisma.AssetUpdateInput) => {
 		return await getPrismaClient().asset.update({
-			where: { id: assetId },
+			where: {
+				id,
+				ownerId,
+			},
 			data,
 		})
 	},
 
-	deleteAsset: async (assetId: string) => {
+	deleteAsset: async ({ id, ownerId }: { id: string; ownerId: string }) => {
 		return await getPrismaClient().asset.delete({
-			where: { id: assetId },
+			where: {
+				id,
+				ownerId,
+			},
 		})
+	},
+
+	deleteUnreferencedAsset: async ({ id, ownerId }: { id: string; ownerId: string }) => {
+		const { count } = await getPrismaClient().asset.deleteMany({
+			where: {
+				id,
+				ownerId,
+				references: {
+					none: {},
+				},
+			},
+		})
+		return count > 0
 	},
 
 	setUserAvatar: async (userId: string, assetId: string) => {
@@ -163,6 +182,26 @@ export const AssetService = {
 				expiresAt: {
 					lt: currentDate,
 				},
+				references: {
+					none: {},
+				},
+			},
+		})
+	},
+
+	clearReferencedAssetExpiry: async (currentDate: Date) => {
+		return await getPrismaClient().asset.updateMany({
+			// eslint-disable-next-line neverkin/no-opaque-destructive-filter
+			where: {
+				expiresAt: {
+					lt: currentDate,
+				},
+				references: {
+					some: {},
+				},
+			},
+			data: {
+				expiresAt: null,
 			},
 		})
 	},

@@ -133,6 +133,7 @@ export const ActorService = {
 			const actor = await prisma.actor.delete({
 				where: {
 					id: actorId,
+					worldId,
 				},
 			})
 			const world = await makeTouchWorldQuery(worldId, prisma)

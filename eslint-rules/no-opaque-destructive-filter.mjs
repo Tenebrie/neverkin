@@ -13,11 +13,10 @@
 
 import ts from 'typescript'
 
-const DESTRUCTIVE_METHODS = new Set(['deleteMany', 'updateMany', 'updateManyAndReturn'])
+const DESTRUCTIVE_METHODS = new Set(['update', 'delete', 'deleteMany', 'updateMany', 'updateManyAndReturn'])
 // Not every model hangs off a world: a calendar or a pin is owned by a user instead.
 const TENANT_KEYS = ['worldId', 'ownerId', 'userId']
-// Pinning the primary key enumerates the rows, so an owner column adds no bound on top.
-const PRIMARY_KEY = 'id'
+const SELF_OWNED_MODELS = new Set([])
 const VANISHES = ts.TypeFlags.Undefined | ts.TypeFlags.Any | ts.TypeFlags.Unknown
 
 export default {
@@ -25,7 +24,7 @@ export default {
 		type: 'problem',
 		docs: {
 			description:
-				'Require destructive Prisma queries to carry an owner column, unless they pin the primary key, and to keep at least one column that cannot be dropped as undefined.',
+				'Require destructive Prisma queries to carry an owner column and to keep at least one column that cannot be dropped as undefined.',
 			category: 'Possible Errors',
 			recommended: true,
 		},
@@ -56,8 +55,9 @@ export default {
 				const report = (messageId, target) =>
 					context.report({ node: target, messageId, data: { method, tenantKeys: TENANT_KEYS.join(', ') } })
 
-				const options = node.arguments[0]
-				if (options?.type !== 'ObjectExpression') {
+				const argument = node.arguments[0]
+				const options = resolveObjectExpression(argument, context.sourceCode.getScope(node))
+				if (!options) {
 					return
 				}
 
@@ -72,7 +72,15 @@ export default {
 					return
 				}
 
-				const ownerColumns = tenantKeysOfModel(services.esTreeNodeToTSNodeMap.get(node.callee), checker)
+				const target = argument === options ? where : argument
+				const ownerFilters = tenantKeysOfModel(
+					services.esTreeNodeToTSNodeMap.get(node.callee),
+					checker,
+				).flatMap((column) => [column, column.replace(/Id$/, '')])
+				const model = node.callee.object
+				if (model.type === 'MemberExpression' && SELF_OWNED_MODELS.has(model.property.name)) {
+					ownerFilters.push('id')
+				}
 
 				for (const variant of unionParts(checker.getTypeAtLocation(valueNode))) {
 					const solid = checker
@@ -80,16 +88,12 @@ export default {
 						.filter((property) => isGuaranteed(property, valueNode, checker))
 						.map((property) => property.name)
 
-					const enumeratesRows = solid.includes(PRIMARY_KEY)
-					if (
-						!enumeratesRows &&
-						ownerColumns.length > 0 &&
-						!solid.some((name) => ownerColumns.includes(name))
-					) {
-						report('missingTenantKey', where)
+					const compositeColumns = solid.flatMap((name) => name.split('_'))
+					if (ownerFilters.length > 0 && !compositeColumns.some((name) => ownerFilters.includes(name))) {
+						report('missingTenantKey', target)
 					}
 					if (solid.length === 0) {
-						report('noSolidFilter', where)
+						report('noSolidFilter', target)
 					}
 				}
 			},
@@ -103,6 +107,23 @@ function destructiveMethodName(node) {
 		return null
 	}
 	return DESTRUCTIVE_METHODS.has(callee.property.name) ? callee.property.name : null
+}
+
+function resolveObjectExpression(node, scope) {
+	if (node?.type === 'ObjectExpression') {
+		return node
+	}
+	if (node?.type !== 'Identifier') {
+		return null
+	}
+	for (let current = scope; current; current = current.upper) {
+		const variable = current.set.get(node.name)
+		if (variable) {
+			const init = variable.defs[0]?.node.init
+			return init?.type === 'ObjectExpression' ? init : null
+		}
+	}
+	return null
 }
 
 function findProperty(objectExpression, name) {
