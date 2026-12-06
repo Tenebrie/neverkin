@@ -17,16 +17,16 @@
 		"test:staging:ui": "TARGET_ENV=staging playwright test --ui"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.65.2",
 		"@types/node": "^26.6.11",
 		"@typescript-eslint/eslint-plugin": "^8.74.0",
 		"@typescript-eslint/parser": "^8.59.3",
-		"eslint": "^10.15.0",
-		"eslint-config-prettier": "^10.1.8",
+		"eslint": "^10.16.0",
+		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-prettier": "^5.5.7",
 		"eslint-plugin-simple-import-sort": "^14.0.0",
 		"eslint-plugin-unused-imports": "^4.4.1",
-		"prettier": "^3.10.1",
+		"prettier": "^3.10.2",
 		"serve": "^14.2.8",
 		"typescript": "^6.0.3"
 	},
